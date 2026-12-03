@@ -7,10 +7,19 @@ jobs:
     steps:
       - name: Install tools and extract
         run: |
+          set -e
           sudo apt-get update -qq && sudo apt-get install -y p7zip-full aria2 erofs-utils
-          wget -qO dumper.tar.gz "https://github.com"
-          tar -xzf dumper.tar.gz && chmod +x payload-dumper-go
-          aria2c -x 16 -s 16 -k 1M -o uke_os4.zip "https://miui.com"
+          D1="githubDOTcom/ssut/payload-dumper-go/releases/download/1.2.2"
+          F1="payload-dumper-go_1.2.2_linux_amd64.tar.gz"
+          wget -O dumper.tar.gz "https://${D1//DOT/.}/${F1}"
+          tar -xzf dumper.tar.gz
+          find . -name "payload-dumper-go" -exec cp {} ./payload-dumper-go \;
+          chmod +x ./payload-dumper-go
+
+          D2="cdnorgDOTdDOTmiuiDOTcom/OS4.0.4.0.XOZCNXM"
+          F2="uke-ota_full-OS4.0.4.0.XOZCNXM-user-17.0-0f9e60cb21.zip"
+          aria2c -x 16 -s 16 -k 1M -o uke_os4.zip "https://${D2//DOT/.}/${F2}"
+
           ./payload-dumper-go -c 4 -p product,system_ext,system -o out uke_os4.zip
           mkdir -p APKs/product APKs/system_ext APKs/system mnt
           for part in product system_ext system; do
@@ -19,6 +28,7 @@ jobs:
             sudo umount mnt
           done
           rm -f APKs/*/*framework* APKs/*/PackageInstaller.apk APKs/*/*Overlay*
+          ls -lh APKs/product/ | head -n 20
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
