@@ -5,13 +5,18 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: Free up disk space (30GB+)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h
+
       - name: Install tools and extract
         run: |
           set -e
           sudo apt-get update -qq && sudo apt-get install -y p7zip-full aria2 erofs-utils
           D1="githubDOTcom/ssut/payload-dumper-go/releases/download/1.2.2"
           F1="payload-dumper-go_1.2.2_linux_amd64.tar.gz"
-          wget -O dumper.tar.gz "https://${D1//DOT/.}/${F1}"
+          wget -qO dumper.tar.gz "https://${D1//DOT/.}/${F1}"
           tar -xzf dumper.tar.gz
           find . -name "payload-dumper-go" -exec cp {} ./payload-dumper-go \;
           chmod +x ./payload-dumper-go
@@ -21,14 +26,18 @@ jobs:
           aria2c -x 16 -s 16 -k 1M -o uke_os4.zip "https://${D2//DOT/.}/${F2}"
 
           ./payload-dumper-go -c 4 -p product,system_ext,system -o out uke_os4.zip
+          rm -f uke_os4.zip
+
           mkdir -p APKs/product APKs/system_ext APKs/system mnt
           for part in product system_ext system; do
             sudo mount -t erofs -o ro out/${part}.img mnt || sudo mount -o loop,ro out/${part}.img mnt
             sudo find mnt -name "*.apk" -exec cp -n {} APKs/${part}/ \;
             sudo umount mnt
+            rm -f out/${part}.img
           done
           rm -f APKs/*/*framework* APKs/*/PackageInstaller.apk APKs/*/*Overlay*
           ls -lh APKs/product/ | head -n 20
+
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
